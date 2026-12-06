@@ -1,0 +1,37 @@
+name: Deploy to GitHub Pages
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: true
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - name: Build static site
+        env:
+          DRAWSSS_SERVER: ${{ vars.DRAWSSS_SERVER }}
+        run: |
+          npm ci
+          mkdir -p public/vendor
+          cp node_modules/qrcode-generator/dist/qrcode.js public/vendor/qrcode.js
+          # point the static client at the backend (repo variable DRAWSSS_SERVER, e.g. https://drawsss.onrender.com)
+          printf "window.DRAWSSS = { server: '%s' };\n" "$DRAWSSS_SERVER" > public/config.js
+          touch public/.nojekyll
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with: { path: public }
+      - id: deployment
+        uses: actions/deploy-pages@v4
