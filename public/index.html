@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<base href="./">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover, interactive-widget=resizes-content">
+<meta name="theme-color" content="#f6f5fb">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Drawsss — draw together, no sign-up</title>
+<meta name="description" content="A free, anonymous, real-time collaborative whiteboard. Share a room code and draw together.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%235b5bd6'/%3E%3Cpath d='M14 44c8-2 8-22 17-22s6 18 19 8' fill='none' stroke='%23fff' stroke-width='7' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500&family=Permanent+Marker&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<!-- ───────────── Landing ───────────── -->
+<main id="landing" hidden>
+  <div class="doodles" aria-hidden="true">
+    <svg viewBox="0 0 800 600" preserveAspectRatio="xMidYMid slice">
+      <path class="d1" d="M60 120c60-60 120 40 180-10s90-70 130-20" />
+      <path class="d2" d="M520 520c40-70 100 10 150-40s60-90 110-60" />
+      <circle class="d3" cx="700" cy="130" r="38" />
+      <path class="d4" d="M90 480l40-60 40 60z" />
+      <path class="d5" d="M430 70l12 26 28 4-20 20 5 28-25-14-25 14 5-28-20-20 28-4z" />
+    </svg>
+  </div>
+  <section class="card hero">
+    <div class="logo"><svg viewBox="0 0 64 64"><rect width="64" height="64" rx="16" fill="currentColor"/><path d="M14 44c8-2 8-22 17-22s6 18 19 8" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Drawsss</span></div>
+    <h1>Draw together.<br><em>No sign-up.</em></h1>
+    <p class="sub">Make a room, share the code, and sketch on one endless canvas — on phone or computer.</p>
+
+    <button id="btnCreate" class="btn primary xl"><span data-ico="plus"></span> Start a new board</button>
+
+    <div class="or"><span>or join with a code</span></div>
+    <form id="joinForm" class="join" autocomplete="off">
+      <input id="joinCode" placeholder="ABC-123" maxlength="12" spellcheck="false" autocapitalize="characters" autocomplete="off" aria-label="Room code">
+      <button class="btn xl" type="submit">Join</button>
+    </form>
+
+    <div class="who">
+      <label for="nameInput">You’ll appear as</label>
+      <div class="whorow">
+        <span id="meDot" class="dot"></span>
+        <input id="nameInput" maxlength="24" spellcheck="false" aria-label="Your display name">
+        <button id="btnDice" class="icon-btn" title="New random name" aria-label="Random name"><span data-ico="dice"></span></button>
+      </div>
+    </div>
+
+    <div id="recent" class="recent" hidden>
+      <div class="lbl">Recent boards</div>
+      <div id="recentList"></div>
+    </div>
+  </section>
+  <p class="fine">Anonymous &middot; boards are kept for 30 days of inactivity &middot; anyone with the code can join</p>
+</main>
+
+<!-- ───────────── App ───────────── -->
+<div id="app" hidden>
+  <canvas id="board" tabindex="0" aria-label="Drawing board"></canvas>
+  <textarea id="texted" hidden spellcheck="false" autocapitalize="off" autocomplete="off"></textarea>
+
+  <header id="topbar">
+    <div class="pill left">
+      <button id="btnMenu" class="icon-btn" title="Menu" aria-label="Menu"><span data-ico="menu"></span></button>
+      <button id="roomPill" class="room" title="Copy room code">
+        <span id="connDot" class="conn" data-state="connecting"></span>
+        <span id="roomCode">------</span>
+        <span data-ico="copy" class="mini"></span>
+      </button>
+    </div>
+    <div class="pill right">
+      <button id="btnUndo" class="icon-btn" title="Undo (Ctrl+Z)" aria-label="Undo"><span data-ico="undo"></span></button>
+      <button id="btnRedo" class="icon-btn" title="Redo (Ctrl+Shift+Z)" aria-label="Redo"><span data-ico="redo"></span></button>
+      <span class="sep"></span>
+      <button id="btnUsers" class="users" title="People in this room" aria-label="People"><span id="avatars"></span><b id="userCount">1</b></button>
+      <button id="btnShare" class="btn primary sm"><span data-ico="share"></span><span class="lbl-d">Share</span></button>
+    </div>
+  </header>
+
+  <div id="menu" class="popover" hidden>
+    <button data-act="fit"><span data-ico="fit"></span>Zoom to fit</button>
+    <button data-act="png"><span data-ico="download"></span>Export as PNG</button>
+    <button data-act="json"><span data-ico="file"></span>Save board file (.json)</button>
+    <button data-act="import"><span data-ico="upload"></span>Open board file…</button>
+    <hr>
+    <div class="row"><span>Background</span>
+      <div class="seg" id="bgSeg">
+        <button data-bg="dots" title="Dots"><span data-ico="dots"></span></button>
+        <button data-bg="grid" title="Grid"><span data-ico="grid"></span></button>
+        <button data-bg="plain" title="Plain"><span data-ico="square"></span></button>
+      </div></div>
+    <button data-act="theme"><span data-ico="moon"></span><span id="themeLbl">Dark board</span></button>
+    <button data-act="penonly"><span data-ico="pen"></span><span id="penonlyLbl">Palm rejection: off</span></button>
+    <hr>
+    <button data-act="clear" class="danger"><span data-ico="trash"></span>Clear board…</button>
+    <button data-act="leave"><span data-ico="exit"></span>Leave room</button>
+  </div>
+
+  <div id="usersPop" class="popover" hidden>
+    <div class="lbl">In this room</div>
+    <div id="userList"></div>
+    <div class="row mine">
+      <span id="meDot2" class="dot"></span>
+      <input id="nameInput2" maxlength="24" spellcheck="false" aria-label="Your name">
+    </div>
+    <div class="colors" id="meColors"></div>
+  </div>
+
+  <nav id="toolbar" aria-label="Tools"></nav>
+  <div id="shapesPop" class="popover shapes" hidden></div>
+
+  <aside id="style" class="panel" hidden>
+    <div class="grab"></div>
+    <section data-sec="color"><h4>Color</h4><div class="swatches" id="swColor"></div></section>
+    <section data-sec="fill"><h4>Fill</h4><div class="swatches" id="swFill"></div></section>
+    <section data-sec="size"><h4 id="sizeLbl">Thickness</h4>
+      <div class="range"><input type="range" id="rgSize" min="1" max="40" step="1"><output id="outSize"></output></div></section>
+    <section data-sec="fs"><h4>Text size</h4>
+      <div class="range"><input type="range" id="rgFs" min="12" max="160" step="1"><output id="outFs"></output></div></section>
+    <section data-sec="ff"><h4>Font</h4><div class="fonts" id="fontBtns"></div></section>
+    <section data-sec="dash"><h4>Line style</h4>
+      <div class="seg" id="dashSeg">
+        <button data-d="0" title="Solid"><svg viewBox="0 0 40 8"><path d="M2 4h36" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg></button>
+        <button data-d="1" title="Dashed"><svg viewBox="0 0 40 8"><path d="M2 4h36" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-dasharray="7 6"/></svg></button>
+        <button data-d="2" title="Dotted"><svg viewBox="0 0 40 8"><path d="M3 4h34" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-dasharray="0.1 6"/></svg></button>
+      </div>
+      <div class="seg" id="rcSeg" style="margin-left:8px">
+        <button data-rc="0" title="Sharp corners"><svg viewBox="0 0 24 24"><path d="M5 5h14v14H5z" fill="none" stroke="currentColor" stroke-width="2"/></svg></button>
+        <button data-rc="1" title="Rounded corners"><svg viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="5" fill="none" stroke="currentColor" stroke-width="2"/></svg></button>
+      </div></section>
+    <section data-sec="opacity"><h4>Opacity</h4>
+      <div class="range"><input type="range" id="rgOp" min="10" max="100" step="5"><output id="outOp"></output></div></section>
+    <section data-sec="arrange" class="arrange">
+      <button data-arr="front" title="Bring to front"><span data-ico="front"></span></button>
+      <button data-arr="back" title="Send to back"><span data-ico="back"></span></button>
+      <button data-arr="dup" title="Duplicate (Ctrl+D)"><span data-ico="copy"></span></button>
+      <button data-arr="del" title="Delete" class="danger"><span data-ico="trash"></span></button>
+    </section>
+  </aside>
+
+  <aside id="lib" class="panel" hidden>
+    <div class="grab"></div>
+    <div class="libhead">
+      <div class="tabs" id="libTabs">
+        <button data-tab="icons" class="on">Icons</button>
+        <button data-tab="emoji">Emoji</button>
+        <button data-tab="photos">Photos</button>
+        <button data-tab="commons">Commons</button>
+        <button data-tab="upload">Upload</button>
+      </div>
+      <button id="libClose" class="icon-btn" aria-label="Close"><span data-ico="x"></span></button>
+    </div>
+    <form id="libSearch" class="search"><span data-ico="search"></span><input id="libQ" type="search" placeholder="Search…" autocomplete="off" enterkeyhint="search"><button class="btn sm" type="submit">Go</button></form>
+    <div id="libChips" class="chips"></div>
+    <div id="libGrid" class="grid"></div>
+    <div id="libMsg" class="msg"></div>
+    <div id="libUpload" class="upload" hidden>
+      <button id="btnPick" class="btn primary xl"><span data-ico="image"></span> Choose a photo or image</button>
+      <p class="hint">…or drag &amp; drop a file onto the board, or paste (Ctrl+V) an image.</p>
+      <form id="urlForm" class="join"><input id="urlIn" type="url" placeholder="Paste an image link (https://…)" aria-label="Image URL"><button class="btn" type="submit">Add</button></form>
+    </div>
+    <div id="libCredit" class="credit"></div>
+  </aside>
+
+  <div id="zoombar" class="pill">
+    <button id="zOut" class="icon-btn" aria-label="Zoom out"><span data-ico="minus"></span></button>
+    <button id="zVal" class="zval" title="Reset to 100%">100%</button>
+    <button id="zIn" class="icon-btn" aria-label="Zoom in"><span data-ico="plus"></span></button>
+    <button id="zFit" class="icon-btn" title="Zoom to fit" aria-label="Zoom to fit"><span data-ico="fit"></span></button>
+  </div>
+
+  <div id="hint" class="hint-toast" hidden></div>
+  <input id="filePick" type="file" accept="image/*" hidden>
+  <input id="jsonPick" type="file" accept="application/json,.json" hidden>
+</div>
+
+<!-- Share modal -->
+<div id="shareModal" class="modal" hidden>
+  <div class="sheet">
+    <button class="icon-btn close" data-close aria-label="Close"><span data-ico="x"></span></button>
+    <h2>Invite people</h2>
+    <p class="sub">Anyone with this code or link can join and draw — no account needed.</p>
+    <div class="bigcode" id="bigCode">------</div>
+    <div class="sharerow">
+      <input id="shareLink" readonly aria-label="Room link">
+      <button id="btnCopyLink" class="btn primary"><span data-ico="copy"></span> Copy</button>
+    </div>
+    <div class="qrwrap"><div id="qr"></div><p class="hint" id="qrHint">Scan with a phone camera to join</p></div>
+    <button id="btnNativeShare" class="btn" hidden><span data-ico="share"></span> Share…</button>
+  </div>
+</div>
+
+<div id="confirmModal" class="modal" hidden>
+  <div class="sheet small">
+    <h2 id="cfTitle">Are you sure?</h2>
+    <p class="sub" id="cfText"></p>
+    <div class="actions"><button class="btn" data-close>Cancel</button><button id="cfOk" class="btn danger-solid">Confirm</button></div>
+  </div>
+</div>
+
+<div id="dropVeil" hidden><div>Drop image to add it to the board</div></div>
+<div id="toasts" aria-live="polite"></div>
+
+<script src="config.js"></script>
+<script src="vendor/qrcode.js"></script>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
