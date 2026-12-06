@@ -1,0 +1,9 @@
+# One-click backend on Render (free tier): https://render.com  → New → Blueprint → pick this repo
+services:
+  - type: web
+    name: drawsss
+    runtime: node
+    plan: free
+    buildCommand: npm ci
+    startCommand: npm start
+    healthCheckPath: /api/info
